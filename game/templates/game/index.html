@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crash Game</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #0d1117;
+            color: #c9d1d9;
+        }
+        .navbar {
+            background-color: #161b22;
+            color: white;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #30363d;
+        }
+        .navbar a {
+            color: #58a6ff;
+            text-decoration: none;
+            margin: 0 10px;
+        }
+        .navbar a:hover {
+            text-decoration: underline;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .balance {
+            background-color: #238636;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .game-area {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+        .game-container {
+            background: #161b22;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #30363d;
+        }
+        .bets-container {
+            background: #161b22;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #30363d;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .multiplier-display {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #3fb950;
+            text-align: center;
+            transition: color 0.3s;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        input, button {
+            padding: 12px 20px;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        input {
+            width: 120px;
+            background-color: #0d1117;
+            color: #c9d1d9;
+        }
+        input:focus {
+            outline: none;
+            border-color: #58a6ff;
+        }
+        button {
+            background-color: #238636;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            border: none;
+        }
+        button:hover {
+            background-color: #2ea043;
+        }
+        button:disabled {
+            background-color: #484f58;
+            cursor: not-allowed;
+        }
+        .bets-list {
+            margin-top: 20px;
+        }
+        .bet-item {
+            padding: 10px;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .bet-username {
+            font-weight: bold;
+            color: #58a6ff;
+        }
+        .bet-amount {
+            color: #f0f6fc;
+        }
+        .bet-profit {
+            color: #3fb950;
+            font-weight: bold;
+        }
+        .bet-loss {
+            color: #f85149;
+            font-weight: bold;
+        }
+        .bet-pending {
+            color: #8b949e;
+            font-style: italic;
+        }
+        .bankroll-info {
+            background-color: #161b22;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border: 1px solid #30363d;
+        }
+        .bankroll-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #58a6ff;
+        }
+        .bankroll-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #8b949e;
+        }
+        .stat-value {
+            font-size: 16px;
+            font-weight: bold;
+            color: #f0f6fc;
+        }
+        .bets-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #58a6ff;
+            text-align: center;
+        }
+        .bet-cashout {
+            color: #ffd33d;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div>
+            <a href="/">Crash Game</a>
+        </div>
+        <div>
+            <span class="balance">Balance: <span id="user-balance">0.00100000</span> BTC</span>
+            <a href="/logout">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="game-area">
+            <div class="game-container">
+                <h1 style="text-align: center; color: #58a6ff; margin-bottom: 30px;">Crash Game</h1>
+                
+                <div class="multiplier-display" id="multiplier">1.00x</div>
+                
+                <div class="controls">
+                    <input type="number" id="betAmount" placeholder="Bet amount" min="0.00000001" step="0.00000001" value="0.00001000">
+                    <button id="placeBet">Place Bet</button>
+                    <button id="cashOut" disabled>Cash Out</button>
+                </div>
+                
+                <div style="text-align: center; margin-top: 30px;">
+                    <div style="color: #8b949e; font-size: 14px;">
+                        Place your bet and cash out before the crash to win!
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bets-container">
+                <div class="bankroll-info">
+                    <div class="bankroll-title">Bankroll Stats</div>
+                    <div class="bankroll-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Total Bankroll</span>
+                            <span class="stat-value" id="total-bankroll">0.00000000 BTC</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Total Bets</span>
+                            <span class="stat-value" id="total-bets">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Total Bet Amount</span>
+                            <span class="stat-value" id="total-bet-amount">0.00000000 BTC</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Active Players</span>
+                            <span class="stat-value" id="active-players">0</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bets-header">Active Bets</div>
+                <div class="bets-list" id="betsList">
+                    <div style="text-align: center; color: #8b949e; padding: 20px;">No active bets yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentGameId = null;
+        let currentBetId = null;
+        let currentMultiplier = 1.0;
+        let gameUpdateInterval = null;
+        
+        // Get user balance
+        async function getBalance() {
+            try {
+                const response = await fetch('/api/user/balance/');
+                const data = await response.json();
+                if (data.balance !== undefined) {
+                    document.getElementById('user-balance').textContent = data.balance.toFixed(8);
+                }
+            } catch (error) {
+                console.error('Error getting balance:', error);
+            }
+        }
+        
+        // Get game state and update multiplier
+        async function updateGameState() {
+            try {
+                const response = await fetch('/api/game/state/');
+                const data = await response.json();
+                
+                console.log('Game state:', data);
+                
+                if (data.status === 'active') {
+                    currentGameId = data.game_id;
+                    currentMultiplier = data.current_multplier || 1.0;
+                    console.log('Current multiplier:', currentMultiplier);
+                    updateMultiplier(currentMultiplier);
+                    updateBankrollStats(data);
+                    updateBetsList(data.bets);
+                } else {
+                    // Game ended, wait for new one
+                    console.log('Game ended, waiting for new game...');
+                    setTimeout(updateGameState, 3000);
+                }
+            } catch (error) {
+                console.error('Error getting game state:', error);
+                setTimeout(updateGameState, 3000);
+            }
+        }
+        
+        // Get bets
+        async function getBets() {
+            try {
+                const response = await fetch('/api/game/bets/');
+                const data = await response.json();
+                if (!data.error) {
+                    updateBetsList(data.bets);
+                    updateBankrollStats(data);
+                }
+            } catch (error) {
+                console.error('Error getting bets:', error);
+            }
+        }
+        
+        // Update bankroll stats
+        function updateBankrollStats(data) {
+            if (data.total_bankroll !== undefined) {
+                document.getElementById('total-bankroll').textContent = data.total_bankroll.toFixed(8) + ' BTC';
+            }
+            if (data.total_bets !== undefined) {
+                document.getElementById('total-bets').textContent = data.total_bets;
+            }
+            if (data.total_bet_amount !== undefined) {
+                document.getElementById('total-bet-amount').textContent = data.total_bet_amount.toFixed(8) + ' BTC';
+            }
+            if (data.bets) {
+                document.getElementById('active-players').textContent = new Set(data.bets.map(bet => bet.username)).size;
+            }
+        }
+        
+        // Update bets list
+        function updateBetsList(bets) {
+            const betsList = document.getElementById('betsList');
+            betsList.innerHTML = '';
+            
+            if (!bets || bets.length === 0) {
+                betsList.innerHTML = '<div style="text-align: center; color: #8b949e; padding: 20px;">No active bets yet</div>';
+                return;
+            }
+            
+            bets.forEach(bet => {
+                const betItem = document.createElement('div');
+                betItem.className = 'bet-item';
+                
+                let statusHtml = '';
+                if (bet.cash_out_point) {
+                    statusHtml = `<span class="bet-cashout">Cashed out @ ${bet.cash_out_point.toFixed(2)}x</span>`;
+                } else {
+                    statusHtml = '<span class="bet-pending">In play...</span>';
+                }
+                
+                betItem.innerHTML = `
+                    <div>
+                        <span class="bet-username">${bet.username}</span>
+                        <span class="bet-amount">${bet.amount.toFixed(8)} BTC</span>
+                    </div>
+                    <div>
+                        ${statusHtml}
+                    </div>
+                `;
+                betsList.appendChild(betItem);
+            });
+        }
+        
+        // Update multiplier display
+        function updateMultiplier(multiplier) {
+            currentMultiplier = multiplier;
+            const multiplierElement = document.getElementById('multiplier');
+            multiplierElement.textContent = multiplier.toFixed(2) + 'x';
+            
+            if (multiplier > 5) {
+                multiplierElement.style.color = '#3fb950';
+            } else if (multiplier > 2) {
+                multiplierElement.style.color = '#ffd33d';
+            } else {
+                multiplierElement.style.color = '#f85149';
+            }
+        }
+        
+        // Place bet
+        document.getElementById('placeBet').addEventListener('click', async () => {
+            const amount = parseFloat(document.getElementById('betAmount').value);
+            
+            if (amount <= 0) {
+                alert('Please enter a valid bet amount');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/game/bet/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({ amount: amount })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    currentBetId = data.bet_id;
+                    document.getElementById('cashOut').disabled = false;
+                    document.getElementById('placeBet').disabled = true;
+                    document.getElementById('user-balance').textContent = data.new_balance.toFixed(8);
+                    getBets();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error placing bet:', error);
+            }
+        });
+        
+        // Cash out
+        document.getElementById('cashOut').addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/game/cashout/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({ 
+                        bet_id: currentBetId,
+                        current_multiplier: currentMultiplier
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert('Cashed out! Profit: ' + data.profit.toFixed(8) + ' BTC');
+                    document.getElementById('cashOut').disabled = true;
+                    document.getElementById('placeBet').disabled = false;
+                    document.getElementById('user-balance').textContent = data.new_balance.toFixed(8);
+                    currentBetId = null;
+                    getBets();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error cashing out:', error);
+            }
+        });
+        
+        // Helper function to get CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Page loaded, initializing game...');
+            getBalance();
+            updateGameState();
+            getBets();
+            
+            // Update game state every second
+            gameUpdateInterval = setInterval(updateGameState, 1000);
+            // Refresh bets every 5 seconds
+            setInterval(getBets, 5000);
+        });
+    </script>
+</body>
+</html>
